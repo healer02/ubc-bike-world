@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>UBC Bike World</title>
+<meta name="claude:search" content="UBC Bike World is a 3D open-world cycling game for iPad, phone and computer browsers. Players ride a bike around a true-scale UBC Vancouver campus, find landmarks, deliver things, race ghosts and hunt for real trees. Bright low-poly cartoon look with four seasons.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="UBC Bike">
+<meta name="theme-color" content="#1c5fa8">
+<link rel="stylesheet" href="style.css"></head><body>
+<canvas id="view"></canvas>
+<div id="hud" hidden>
+  <button id="mini" aria-label="Open the map"><canvas width="260" height="260"></canvas></button>
+  <div id="banner" hidden><b></b><span></span><i><u></u></i></div>
+  <div id="topright"><div id="acorns"><svg viewBox="0 0 24 24"><path d="M5 10c0 7 4 9 7 12 3-3 7-5 7-12z" fill="#e29a3c"/><path d="M3 10c0-4 4-6 9-6s9 2 9 6z" fill="#8a5229"/><path d="M12 4V1" stroke="#8a5229" stroke-width="2.5" stroke-linecap="round"/></svg><b>0</b></div><button id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></div>
+  <div id="where"><b></b><span></span></div>
+  <div id="stick"><i></i></div>
+  <div id="pads">
+    <button data-k="bell" aria-label="Bell"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-6 6v5l-2 3h16l-2-3V9a6 6 0 0 0-6-6zM10 19a2 2 0 0 0 4 0z" fill="currentColor"/></svg></button>
+    <button data-k="brake"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/></svg><em>Brake</em></button>
+    <button data-k="boost"><svg viewBox="0 0 24 24"><path d="M13 2 5 14h6l-1 8 9-13h-6z" fill="currentColor"/></svg><em>Boost</em><s></s></button>
+    <button data-k="hop"><svg viewBox="0 0 24 24"><path d="M12 3 4 12h5v8h6v-8h5z" fill="currentColor"/></svg><em>Hop</em></button>
+  </div>
+  <div id="toast"></div><div id="count"></div>
+</div>
+<div id="panel"></div>
+<div id="load"><h1>UBC Bike World</h1><p>Building the campus</p><div><i></i></div></div>
+<script type="module" src="js/game.js"></script>
+</body></html>
