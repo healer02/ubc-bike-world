@@ -1,6 +1,7 @@
 // Real buildings: roof shapes measured by laser scan, dressed in brick, concrete, siding, wood and reflecting glass.
 import * as T from '../vendor/three.module.min.js';
 import {schoolPieces} from './play.js';
+import {chanPieces} from './chan.js';
 const N=512, BAY=N/3, FL=N/2, CH=200;                                   // every picture holds 3 window bays by 2 floors
 const NAMES=['concrete','brick','panel','siding','cedar','metal','stone','brickWin','concWin','panelWin','sidingWin','curtain','condo','stoneWin','shop','piers','colonnade','cedarWin','parkade','gravel','seam','shingle','glassRoof','flat','rail','glassBlock','schoolWin','clerestory'];
 export const L=Object.fromEntries(NAMES.map((n,i)=>[n,i]));
@@ -115,7 +116,7 @@ export function decodeParts(list){ return list.map(q=>{ const rings=q.slice(4).m
 
 export function buildReal(W,info={}){
   const mat=W.realMat=material(W.pal.sky), chunks=new Map(), tint=new T.Color(), gt=new T.Color(), ec=new T.Color(), sc=new T.Color(), rc=new T.Color(), white=new T.Color('#fff'); let tris=0; W.fronts=[];
-  W.blds.flatMap((b,bi)=>b.name.startsWith('Norma Rose')&&b.parts?schoolPieces(b,L).map(q=>[q,bi]):[[b,bi]]).forEach(([b,bi])=>{ if(b.name.includes('Ladner Clock')) return; sd=bi*977+13;
+  W.blds.flatMap((b,bi)=>b.name.startsWith('Norma Rose')&&b.parts?schoolPieces(b,L).map(q=>[q,bi]):b.name==='Chan Centre'&&b.parts?(b.scan=b.parts,chanPieces(b,L)).map(q=>[q,bi]):[[b,bi]]).forEach(([b,bi])=>{ if(b.name.includes('Ladner Clock')) return; sd=bi*977+13;
     let ga=0,gn=0,gl=1e9; for(const r of b.rings) for(let i=0;i<r.length;i+=2){ const y=W.ground(r[i],r[i+1]); ga+=y; gn++; gl=Math.min(gl,y); } const base=b.base??mix(gl,ga/gn,.6), S=b.style??style(b,bi,info[bi]);
     const parts=b.parts??[{A:0,B:0,C:base+b.h,rgb:-1,rings:b.rings}]; let bx=0,bz=0,ta=0,main=0;
     for(const p of parts){ const r=p.rings[0]; p.x0=p.z0=1e9; p.x1=p.z1=-1e9; let sx=0,sz=0; for(let i=0;i<r.length;i+=2){ sx+=r[i]; sz+=r[i+1]; p.x0=Math.min(p.x0,r[i]); p.x1=Math.max(p.x1,r[i]); p.z0=Math.min(p.z0,r[i+1]); p.z1=Math.max(p.z1,r[i+1]); } p.cx=sx/r.length*2; p.cz=sz/r.length*2; p.area=Math.abs(ringArea(r)); p.sl=Math.hypot(p.A,p.B); p.b2=p.A*p.cx+p.B*p.cz+p.C-base; ta+=p.area; bx+=p.cx*p.area; bz+=p.cz*p.area; main+=p.b2*p.area; }

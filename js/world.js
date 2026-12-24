@@ -2,6 +2,7 @@
 import * as T from '../vendor/three.module.min.js';
 import {buildReal,decodeParts} from './real.js';
 import {prepPlay,swirl} from './play.js';
+import {prepTraffic} from './traffic.js';
 
 const TILE = 128;                       // metres per terrain tile
 export const S = {WILD:0,GRASS:1,PATH:2,ROAD:3,BED:4,WATER:5,COURT:6,BEACH:7,FARM:8,BLDG:9};
@@ -39,7 +40,7 @@ export class World {
     this.strokes=m.strokes.map(s=>{ const r=undelta(s[1]); return {t:s[0],r,b:box(r)}; });
     this.blds=m.buildings.map(b=>{ const rings=b.slice(6).map(undelta); return {name:b[0],use:b[1],h:b[2],lo:b[3],mid:b[4],wip:b[5],rings,b:box(rings[0])}; });
     if(real) this.addReal(real); this.decodeTrees(m); this.buildNet(m); this.ramps=[];
-    this.tx=Math.ceil(m.w/TILE); this.tz=Math.ceil(m.h/TILE); for(const b of this.blds) b.name=FULL[b.name]??b.name; this.indexTiles(); this.buildWalls(); this.cleanNet(); prepPlay(this);
+    this.tx=Math.ceil(m.w/TILE); this.tz=Math.ceil(m.h/TILE); for(const b of this.blds) b.name=FULL[b.name]??b.name; this.indexTiles(); this.buildWalls(); this.cleanNet(); prepPlay(this); prepTraffic(this);
   }
   decodeTrees(m){
     const A=[m.trees,m.forest].map(t=>({x:u16(t.x),z:u16(t.z),k:bytes(t.k),h:bytes(t.h),w:bytes(t.w),s:t.s?u16(t.s):null}));
@@ -101,7 +102,7 @@ export class World {
       g.fillStyle = p.c===S.GRASS?(detail?pat.grass:P.grass):p.c===S.BED?(detail?pat.bed:P.bed):p.c===S.PATH?(detail?pat.path:'#c8c3b8'):p.c===S.ROAD?(detail?pat.road:'#6a6d70'):p.c===S.WATER?'#5f8da6':p.c===S.COURT?(p.look?.[0]??'#a8684c'):p.c===S.FARM?(detail?pat.farm:'#a9794a'):(detail?pat.wild:P.wild);
       g.fill(p.p,'evenodd'); if(p.look?.length>1) swirl(g,p); if(p.c===S.WATER||p.c===S.COURT){ g.lineWidth=.45; g.strokeStyle='#fff8'; g.stroke(p.p); } }
     this.extraPaint?.(g,x0,z0,w,h,detail);
-    if(detail) for(const i of is){ const k=this.strokes[i]; if(k.t===8){ k.p??=this.path([k.r],false); g.lineCap='butt'; g.setLineDash([.7,.7]); g.lineWidth=3.2; g.strokeStyle='#ffffffd0'; g.stroke(k.p); } else if(!k.bare&&(k.t===5||k.t===6||k.t===7)){ g.lineCap='butt'; g.setLineDash([2.5,3.5]); g.lineWidth=.18; g.strokeStyle='#ffe07a'; g.stroke(k.p); } } g.setLineDash([]);
+    if(detail) for(const i of is){ const k=this.strokes[i]; if(k.t===8){ k.p??=this.path([k.r],false); g.lineCap='butt'; g.setLineDash([.7,.7]); g.lineWidth=3.2; g.strokeStyle='#ffffffd0'; g.stroke(k.p); } else if(!k.bare&&(k.t===5||k.t===6||k.t===7)){ g.lineCap='butt'; g.setLineDash([2.5,3.5]); g.lineWidth=.18; g.strokeStyle=k.one?'#f3f2ec':'#ffe07a'; g.stroke(k.p); } } g.setLineDash([]);
     g.fillStyle='#1d2b4a40'; for(const i of ib){ const b=this.blds[i],p=new Path2D(),L=Math.min(b.h,45); b.p??=this.path(b.rings); for(let q=0;q<=6;q++) p.addPath(b.p,new DOMMatrix().translate(SUN.x*L*q/6,SUN.z*L*q/6)); g.fill(p,'nonzero'); }
     g.fillStyle='#5b5f68'; for(const i of ib) g.fill(this.blds[i].p,'evenodd');
     const t=this.tr,sh=new Path2D(); for(let cz=Math.max(0,(z0>>5)-1);cz<=Math.min(this.gh-1,(z0+h)/32+1|0);cz++) for(let cx=Math.max(0,(x0>>5)-1);cx<=Math.min(this.gw-1,(x0+w)/32+1|0);cx++) for(const i of this.tcell[cz*this.gw+cx]){ const R=t.w[i]*.47,X=t.x[i]+SUN.x*t.h[i]*.3,Z=t.z[i]+SUN.z*t.h[i]*.3; sh.moveTo(X+R,Z); sh.arc(X,Z,R,0,7); }
@@ -167,9 +168,9 @@ export class World {
     if(c) for(const s of c){ const dx=s[2]-s[0],dz=s[3]-s[1],l=dx*dx+dz*dz; if(!l) continue; const t=Math.min(1,Math.max(0,((p.x-s[0])*dx+(p.z-s[1])*dz)/l)); const ex=p.x-s[0]-dx*t,ez=p.z-s[1]-dz*t,d=Math.hypot(ex,ez); if(d<R&&d>1e-4){ hit={x:ex/d,z:ez/d}; p.x+=hit.x*(R-d); p.z+=hit.z*(R-d); } }
     return hit;
   }
-  collide(p,R){                         // walls and tree trunks
-    let hit=this.collideWalls(p,R); const t=this.tr; for(let gz=(p.z-1>>5);gz<=(p.z+1>>5);gz++) for(let gx=(p.x-1>>5);gx<=(p.x+1>>5);gx++) for(const i of this.tcell[gz*this.gw+gx]??[]){ if(this.soft[i]) continue; const r=.18+t.h[i]*.012+R*.7,ex=p.x-t.x[i],ez=p.z-t.z[i],d=Math.hypot(ex,ez); if(d<r&&d>1e-4){ hit={x:ex/d,z:ez/d,tree:true}; p.x+=hit.x*(r-d); p.z+=hit.z*(r-d); } }
-    return hit;
+  collide(p,R){ return this.collideWalls(p,R); }
+  trunk(x,z){                           // the tree trunk you are brushing past, if any: trees are springy, never walls
+    const t=this.tr; let best=null,bd=1; for(let gz=(z-1>>5);gz<=(z+1>>5);gz++) for(let gx=(x-1>>5);gx<=(x+1>>5);gx++) for(const i of this.tcell[gz*this.gw+gx]??[]){ if(this.soft[i]) continue; const r=.42+Math.min(.3,t.h[i]*.008),d=Math.hypot(x-t.x[i],z-t.z[i]); if(d/r<bd){ bd=d/r; best={x:t.x[i],z:t.z[i],r,d,i}; } } return best;
   }
   inside(x,z){                          // is this point really inside a building outline?
     const l=this.iBld[(z/TILE|0)*this.tx+(x/TILE|0)]; if(l) for(const i of l){ const b=this.blds[i],B=b.b; if(x<B[0]||x>B[2]||z<B[1]||z>B[3]) continue; let c=false; for(const r of b.rings) for(let i=0,n=r.length,j=n-2;i<n;j=i,i+=2) if((r[i+1]>z)!==(r[j+1]>z)&&x<(r[j]-r[i])*(z-r[i+1])/(r[j+1]-r[i+1])+r[i]) c=!c; if(c) return true; } return false;
