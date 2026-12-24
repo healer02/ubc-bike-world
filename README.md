@@ -1,10 +1,10 @@
-# UBC Bike World
+# Roam UBC
 
-A 3D bike game on a true-scale map of the UBC Vancouver campus. Press Start in the village square, with its holiday market in winter and fountains in summer, then explore, deliver, race, hunt for trees, find a lost cat, solve a treasure hunt or chase raccoons. A short lesson runs on the first play and can be skipped. People, dogs, small street surprises, evening light and rain keep the campus lively. Stop and look around, or get off and walk or run. Cars, buses and the guide trail keep to the right side of the road, and acorns buy new characters, costumes, clothes and rides. It runs in the browser on an iPad, phone or computer.
+A 3D game for riding, walking and touring a true-scale map of the UBC Vancouver campus. Press Start in the village square, with its holiday market in winter and fountains in summer, then explore, deliver, race, hunt for trees, find a lost cat, solve a treasure hunt or chase raccoons. A short lesson runs on the first play and can be skipped. People, dogs, small street surprises, evening light and rain keep the campus lively. Stop and look around, or get off and walk or run. Cars, buses and the guide trail keep to the right side of the road, and acorns buy new characters, costumes, clothes and rides. It runs in the browser on an iPad, phone or computer.
 
 Play: https://healer02.github.io/ubc-bike-world/
 
-Trailer: https://healer02.github.io/ubc-bike-world/trailer.mp4
+Trailer (made under the earlier name, UBC Bike World): https://healer02.github.io/ubc-bike-world/trailer.mp4
 
 ## Sources
 
