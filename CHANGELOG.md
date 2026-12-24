@@ -2,6 +2,12 @@
 
 Version numbers: the last number goes up for fixes, the middle one for new features. Version 1.0 will mark the end of the beta.
 
+## 0.9.1 (beta), 2026-12-24
+
+- Loading picture: Main Mall by the Reconciliation Pole, taken in the game
+- The first-ride lesson is smaller and higher on phones, and has a short step for the Go button
+- The bell button shows a bike bell
+
 ## 0.9.0 (beta), 2026-12-24
 
 First version meant for sharing.

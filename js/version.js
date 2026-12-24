@@ -1,5 +1,5 @@
 // One place for the version, the maker's name and the list of changes. Change these three lines for each release.
-export const VERSION='0.9.0', STAGE='Beta', MAKER='under_lab', HOME_PAGE='https://github.com/healer02/ubc-bike-world';
+export const VERSION='0.9.1', STAGE='Beta', MAKER='under_lab', HOME_PAGE='https://github.com/healer02/ubc-bike-world';
 export const NEWS=['Start in the village square, with a holiday market in winter and fountains in summer','New faces, and a shop where you can try everything on together','Dogs, chatty people and small surprises along the way','Evening light, rain, and a short lesson on your first ride'];
 // The report opens on GitHub for the player to read and change before anything is sent.
 export const reportLink=()=>`${HOME_PAGE}/issues/new?title=${encodeURIComponent('Feedback: ')}&body=${encodeURIComponent(`What happened, or what would you like?\n\n\nWhere on campus were you?\n\n\n(Version ${VERSION}, screen ${innerWidth} x ${innerHeight}, ${/iPad|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1?'iPad':/iPhone/.test(navigator.userAgent)?'iPhone':/Android/.test(navigator.userAgent)?'Android':'computer'})`)}`;
