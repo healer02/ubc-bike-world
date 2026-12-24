@@ -2,6 +2,10 @@
 
 Version numbers: the last number goes up for fixes, the middle one for new features. Version 1.0 will mark the end of the beta.
 
+## 0.9.5 (beta), 2026-12-24
+
+- At 2x and 5x, the delivery clock and the raccoon now speed up too, so faster is no longer easier. Races stay at 1x, so records are fair
+
 ## 0.9.4 (beta), 2026-12-24
 
 - Swiping sideways now turns the view the same way as the finger: right looks right, left looks left
