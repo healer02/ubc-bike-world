@@ -1,6 +1,6 @@
 # UBC Bike World
 
-A 3D bike game on a true-scale map of the UBC Vancouver campus. Pick a rider and a hybrid bike, then explore, deliver, race or hunt for trees. Cars and buses follow the real road directions, and acorns buy new characters, clothes and bike parts. It runs in the browser on an iPad, phone or computer.
+A 3D bike game on a true-scale map of the UBC Vancouver campus. Pick a rider and a ride, then explore, deliver, race, hunt for trees, find a lost cat, solve a treasure hunt or chase raccoons. Stop and look around, or get off and walk or run. Cars, buses and the guide trail keep to the right side of the road, and acorns buy new characters, costumes, clothes and rides. It runs in the browser on an iPad, phone or computer.
 
 Play: https://healer02.github.io/ubc-bike-world/
 

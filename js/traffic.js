@@ -25,7 +25,19 @@ export function prepTraffic(W){
   // directed lanes
   const E=[],out=Array.from({length:P.length},()=>[]); for(const c of C) for(const d of[1,-1]){ if(!(d>0?c.f:c.r)) continue; const e={c,p:d>0?c.p:[...c.p].reverse(),from:d>0?c.a:c.b,to:d>0?c.b:c.a,len:c.len,t:c.t,one:!!(c.one||c.ring),ring:!!c.ring}; e.h0=head(e.p[0],e.p[1]); e.h1=head(e.p.at(-2),e.p.at(-1)); E.push(e); out[e.from].push(e); }
   for(const e of E) e.next=out[e.to].filter(n=>n.c!==e.c&&Math.abs(wrap(n.h0-e.h1))<2.5); for(let k=0;k<5;k++) for(const e of E) e.dead=!e.next.some(n=>!n.dead);
-  W.roads={P,C,E,out,junction:i=>inc[i].length>2};
+  W.roads={P,C,E,out,junction:i=>inc[i].length>2}; prepLanes(W,C);
+}
+
+// ---------- the blue trail keeps right too: it avoids going the wrong way down one-way roads and stays in the right-hand lane ----------
+function prepLanes(W,C){
+  const grid=new Map(),put=(k,s)=>{ let a=grid.get(k); if(!a) grid.set(k,a=[]); a.push(s); };
+  for(const c of C) for(let i=1;i<c.p.length;i++){ const [ax,az]=c.p[i-1],[bx,bz]=c.p[i],l=hyp(bx-ax,bz-az); if(l<.05) continue; const s=[ax,az,(bx-ax)/l,(bz-az)/l,l,c]; for(let z=Math.min(az,bz)-6>>4;z<=Math.max(az,bz)+6>>4;z++) for(let x=Math.min(ax,bx)-6>>4;x<=Math.max(ax,bx)+6>>4;x++) put(z*1000+x,s); }
+  // the road under a point, for someone moving in direction (dx,dz): r = how far right of its centre line, ok = is that the way traffic goes
+  W.lane=(x,z,dx,dz)=>{ let b=null,bd=5.2; for(const s of grid.get((z>>4)*1000+(x>>4))??[]){ const al=s[2]*dx+s[3]*dz; if(Math.abs(al)<.8) continue; const px=x-s[0],pz=z-s[1],t=px*s[2]+pz*s[3]; if(t<-2||t>s[4]+2) continue; const q=-px*s[3]+pz*s[2],d=Math.abs(q)+Math.max(0,-t,t-s[4]); if(d<bd){ const g=Math.sign(al),c=s[5]; bd=d; b={r:q*g,ok:g>0?c.f:c.r,one:!!(c.one||c.ring),ring:!!c.ring,w:WIDE[c.t]}; } } return b; };
+  for(let u=0;u<W.nX.length;u++){ const A=W.adj[u]; for(let i=0;i<A.length;i+=2){ const v=A[i],dx=W.nX[v]-W.nX[u],dz=W.nZ[v]-W.nZ[u],l=hyp(dx,dz); if(l<1) continue; let bad=0,n=0; for(const f of[.2,.5,.8]){ const q=W.lane(W.nX[u]+dx*f,W.nZ[u]+dz*f,dx/l,dz/l); if(q){ n++; if(!q.ok) bad++; } } if(bad>1) A[i+1]*=9; } }
+  W.laned=(P,lead=0)=>{ const n=P.length,D=P.map((p,i)=>{ const a=P[Math.max(0,i-2)],b=P[Math.min(n-1,i+2)],l=hyp(b[0]-a[0],b[1]-a[1]); if(l<.5) return [0,0]; const dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l,q=W.lane(p[0],p[1],dx,dz); if(!q) return [0,0]; const to=q.ok?(q.ring?.8:q.w/4+.3):q.w/2+1.7, s=to-q.r, X=-dz*s,Z=dx*s; return W.sight(p[0],p[1],p[0]+X*1.25,p[1]+Z*1.25)<1?[0,0]:[X,Z]; });
+    const out=P.map((p,i)=>{ let x=0,z=0,w=0; for(let k=-3;k<=3;k++){ const d=D[Math.min(n-1,Math.max(0,i+k))],q=4-Math.abs(k); x+=d[0]*q; z+=d[1]*q; w+=q; } x/=w; z/=w; return W.sight(p[0],p[1],p[0]+x*1.1,p[1]+z*1.1)<1?p:[p[0]+x,p[1]+z]; });
+    for(let i=0;i<n-1;i++) if(W.sight(...out[i],...out[i+1])<1){ out[i]=P[i]; out[i+1]=P[i+1]; } return out; };
 }
 
 // ---------- what they look like ----------
