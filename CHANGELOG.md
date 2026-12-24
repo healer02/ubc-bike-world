@@ -2,6 +2,13 @@
 
 Version numbers: the last number goes up for fixes, the middle one for new features. Version 1.0 will mark the end of the beta.
 
+## 0.9.3 (beta), 2026-12-24
+
+- The way to go is now shown by soft white arrows painted flat on the ground, in place of the blue band and the standing arrows
+- A soft light and a ring on the ground mark the destination
+- The first-ride lesson always has arrows to follow, also when started from the menu
+- After an update, browsers load the new files at once and do not mix two versions
+
 ## 0.9.2 (beta), 2026-12-24
 
 - Street and landmark names on the small map and the big map
