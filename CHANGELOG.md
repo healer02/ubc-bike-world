@@ -2,6 +2,13 @@
 
 Version numbers: the last number goes up for fixes, the middle one for new features. Version 1.0 will mark the end of the beta.
 
+## 0.9.2 (beta), 2026-12-24
+
+- Street and landmark names on the small map and the big map
+- The big map can be zoomed and dragged, and opens around the player
+- Map colours that do not depend on telling red from green: white buildings with dark outlines, pale yellow streets, and a tick on places already found
+- The name of the street shows at the bottom of the screen
+
 ## 0.9.1 (beta), 2026-12-24
 
 - Loading picture: Main Mall by the Reconciliation Pole, taken in the game

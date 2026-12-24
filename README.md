@@ -1,6 +1,6 @@
 # Roam UBC (Beta)
 
-Made by under_lab. Current version: 0.9.1 ([changes](CHANGELOG.md)). This is a personal project, not an official UBC product.
+Made by under_lab. Current version: 0.9.2 ([changes](CHANGELOG.md)). This is a personal project, not an official UBC product.
 
 A 3D game for riding, walking and touring a true-scale map of the UBC Vancouver campus. Press Start in the village square, with its holiday market in winter and fountains in summer, then explore, deliver, race, hunt for trees, find a lost cat, solve a treasure hunt or chase raccoons. A short lesson runs on the first play and can be skipped. People, dogs, small street surprises, evening light and rain keep the campus lively. Stop and look around, or get off and walk or run. Cars, buses and the guide trail keep to the right side of the road, and acorns buy new characters, costumes, clothes and rides. It runs in the browser on an iPad, phone or computer.
 
@@ -18,7 +18,7 @@ The UBC Vancouver campus is on the traditional, ancestral and unceded territory 
 
 ## Sources
 
-- Campus map and tree data: UBC geospatial open data (https://github.com/UBCGeodata/ubc-geospatial-opendata) and other UBC campus layers, simplified for the game.
+- Campus map, street names and tree data: UBC geospatial open data (https://github.com/UBCGeodata/ubc-geospatial-opendata) and other UBC campus layers, simplified for the game.
 - Building shapes, roof colours, ground heights and some trees: City of Vancouver LiDAR open data. Contains information licensed under the Open Government Licence - Vancouver.
 - Game pictures on the Missions page: made with an AI image tool. They are not photos of real people or places.
 - Landmark photos: Wikimedia Commons photographers, listed below. The photos were resized for the game and keep their own licences.

@@ -113,7 +113,7 @@ export class World {
     const mini=canvas(this.W/4,this.H/4),q=mini.getContext('2d'); q.drawImage(c,0,0,mini.width,mini.height);
     q.globalCompositeOperation='destination-over'; this.mini=mini;
     q.globalCompositeOperation='source-over'; q.fillStyle='#5cbcec'; for(let j=0;j<this.ny;j++) for(let i=0;i<this.nx;i++) if(this.hgt[j*this.nx+i]<-.5) q.fillRect(i*2-1,j*2-1,2.2,2.2);
-    q.fillStyle='#b4574f'; q.setTransform(.25,0,0,.25,0,0); for(const b of this.blds) q.fill(b.p,'evenodd'); q.setTransform(1,0,0,1,0,0);
+    q.fillStyle='#f6f3ec'; q.strokeStyle='#4d5a68'; q.lineWidth=2.2; q.setTransform(.25,0,0,.25,0,0); for(const b of this.blds){ q.fill(b.p,'evenodd'); q.stroke(b.p); } q.setTransform(1,0,0,1,0,0);
     const t=this.farTex??new T.CanvasTexture(c); t.image=c; t.flipY=false; t.channel=1; t.colorSpace=T.SRGBColorSpace; t.anisotropy=4; t.needsUpdate=true; this.renderer.initTexture(t); this.farTex=t; c.width=c.height=1;
     if(!this.tiles) this.buildTerrain(); for(const k of this.tiles){ if(k.tex) this.freeTile(k); }
     if(this.realMat){ const u=this.realMat.userData.uni; u.uZen.value.set(this.pal.sky[0]); u.uHor.value.set(this.pal.sky[1]); }
