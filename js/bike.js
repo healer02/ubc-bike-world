@@ -12,6 +12,7 @@ export function fuse(group,keep=[]){
     const join=A=>{ const o=new Float32Array(A.reduce((s,a)=>s+a.length,0)); let k=0; for(const a of A){ o.set(a,k); k+=a.length; } return new T.BufferAttribute(o,3); }; const g=new T.BufferGeometry(); g.setAttribute('position',join(P)); g.setAttribute('normal',join(N)); group.add(new T.Mesh(g,mat)); }
 }
 
+export const SEA=-.25;                        // height of the sea. tall: how big the rider is, for wading and swimming
 export class Bike {
   constructor(world){ this.w=world; this.x=0; this.y=0; this.z=0; this.h=0; this.v=0; this.vy=0; this.air=false; this.steer=0; this.lean=0; this.pitch=0; this.energy=.6; this.boosting=false; this.crank=0; this.safe=[]; this.airTime=0; this.bonk=0; this.k=1; }
   place(x,z,h){ this.x=x; this.z=z; this.h=h; this.y=this.w.height(x,z); this.v=0; this.vy=0; this.air=false; this.pitch=0; this.inB=0; }
@@ -59,15 +60,17 @@ export class Bike {
     return ev;
   }
   // on foot. input: {m how far the stick is pushed 0..1, a the heading to walk to, run, hop}
+  floor(x,z){ const h=this.w.height(x,z); return h<SEA?Math.max(h,SEA-1.2*(this.tall||1)):h; }   // in deep water you float
   walk(dt,I){
-    const x0=this.x,z0=this.z,w=this.w,ev=[],wet=w.surface(this.x,this.z)===S.WATER,want=I.m*(I.run?6.8:3.2)*(wet?.55:1)*(I.k||1); this.v+=(want-this.v)*Math.min(1,dt*(want>this.v?6:10)); if(want===0&&this.v<.08) this.v=0; this.boosting=false; this.steer=this.lean=this.pitch=0; this.energy=clamp(this.energy+.06*dt,0,1);
+    const x0=this.x,z0=this.z,w=this.w,ev=[],dep=Math.max(0,SEA-w.ground(x0,z0)); this.wet=dep; this.swim=dep>(this.swim?.76:.84)*(this.tall||1); const wet=dep<=0&&w.surface(this.x,this.z)===S.WATER,want=I.m*(this.swim?(I.run?3.9:2.3):(I.run?6.8:3.2)*(wet?.55:1-.6*Math.min(1,dep)))*(I.k||1); this.v+=(want-this.v)*Math.min(1,dt*(want>this.v?6:10)); if(want===0&&this.v<.08) this.v=0; this.boosting=false; this.steer=this.lean=this.pitch=0; this.energy=clamp(this.energy+.06*dt,0,1);
     const d=I.m>.04?Math.atan2(Math.sin(I.a-this.h),Math.cos(I.a-this.h)):0; this.turn=(this.turn||0)+(clamp(d*4,-1.5,1.5)-(this.turn||0))*Math.min(1,dt*8); this.h+=clamp(d,-dt*11,dt*11);
-    const n=Math.max(1,Math.ceil(this.v*dt/.25)),g0=this.air?this.y:w.height(this.x,this.z); const p={x:this.x,z:this.z}; for(let i=0;i<n;i++){ p.x=clamp(p.x+Math.sin(this.h)*this.v*dt/n,14,w.W-14); p.z=clamp(p.z-Math.cos(this.h)*this.v*dt/n,14,w.H-14); const t=w.trunk(p.x,p.z); if(t&&t.d>.01){ const q=(t.r-t.d)*Math.min(1,dt*14)/t.d; p.x+=(p.x-t.x)*q; p.z+=(p.z-t.z)*q; }
+    const n=Math.max(1,Math.ceil(this.v*dt/.25)),g0=this.air?this.y:this.floor(this.x,this.z); const p={x:this.x,z:this.z}; for(let i=0;i<n;i++){ p.x=clamp(p.x+Math.sin(this.h)*this.v*dt/n,14,w.W-14); p.z=clamp(p.z-Math.cos(this.h)*this.v*dt/n,14,w.H-14); const t=w.trunk(p.x,p.z); if(t&&t.d>.01){ const q=(t.r-t.d)*Math.min(1,dt*14)/t.d; p.x+=(p.x-t.x)*q; p.z+=(p.z-t.z)*q; }
       for(const m of w.movers??[]){ const dx=p.x-m.x,dz=p.z-m.z,f=dx*m.s-dz*m.c,r=dx*m.c+dz*m.s,oz=m.hl+.45-Math.abs(f),ox=m.hw+.4-Math.abs(r); if(oz<=0||ox<=0) continue; if(m.hit<=0) ev.push('toot'); m.hit=1.5; if(ox<=oz){ const q=Math.min(ox,dt*7)*(r>=0?1:-1); p.x+=m.c*q; p.z+=m.s*q; } else { const q=Math.min(oz,dt*7)*(f>=0?1:-1); p.x+=m.s*q; p.z-=m.c*q; } }
       w.collide(p,.36,this.air?this.y-w.ground(p.x,p.z):0); }
-    const gy=w.height(p.x,p.z); if(!this.air&&gy-g0>.9){ this.v=0; return ev; } this.x=p.x; this.z=p.z;
-    if(this.air){ this.vy-=G*dt; this.y+=this.vy*dt; this.airTime+=dt; if(this.y<=gy){ this.y=gy; this.air=false; this.vy=0; this.squash=.45; if(this.airTime>.45) ev.push('land'); } } else if(I.hop){ this.vy=5; this.air=true; this.airTime=0; this.y+=this.vy*dt; ev.push('hop'); } else if(g0-gy>.7){ this.air=true; this.airTime=0; this.vy=0; } else this.y=gy;
-    this.bonk=0; this.squash=Math.max(0,(this.squash||0)-dt*4); this.inB=w.surface(p.x,p.z)===S.BLDG&&!this.air&&w.inside(p.x,p.z)?(this.inB||0)+dt:0; if(gy<-.6&&!this.air) ev.push('sea'); else if(this.inB>1.2) ev.push('stuck');
+    if(dep>.6&&w.sea&&w.sea.far(p.x,p.z)>48&&w.sea.far(p.x,p.z)>=w.sea.far(x0,z0)){ p.x=x0; p.z=z0; this.v*=.9; ev.push('far'); }   // stay near the beach
+    const gy=this.floor(p.x,p.z); if(!this.air&&gy-g0>.9){ this.v=0; return ev; } this.x=p.x; this.z=p.z;
+    if(this.air){ this.vy-=G*dt; this.y+=this.vy*dt; this.airTime+=dt; if(this.y<=gy){ this.y=gy; this.air=false; this.vy=0; this.squash=.45; if(dep>.25) ev.push('plunge'); else if(this.airTime>.45) ev.push('land'); } } else if(I.hop){ this.vy=dep>.25?4:5; this.air=true; this.airTime=0; this.y+=this.vy*dt; ev.push('hop'); } else if(g0-gy>.7){ this.air=true; this.airTime=0; this.vy=0; } else this.y=gy;
+    this.bonk=0; this.squash=Math.max(0,(this.squash||0)-dt*4); this.inB=w.surface(p.x,p.z)===S.BLDG&&!this.air&&w.inside(p.x,p.z)?(this.inB||0)+dt:0; if(this.inB>1.2) ev.push('stuck');
     this.tSafe=(this.tSafe||0)+dt; if(this.tSafe>1&&!this.air&&gy>1&&!this.inB){ this.tSafe=0; this.safe.push([p.x,p.z,this.h]); if(this.safe.length>6) this.safe.shift(); } return ev;
   }
   tilt(fx,fz,L){ const w=this.w; return (w.height(this.x+fx*L,this.z+fz*L)-w.height(this.x-fx*L,this.z-fz*L))/(2*L); }   // the faster, the longer the look at the ground: small bumps no longer rock the bike

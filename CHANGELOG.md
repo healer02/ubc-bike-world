@@ -2,6 +2,13 @@
 
 Version numbers: the last number goes up for fixes, the middle one for new features. Version 1.0 will mark the end of the beta.
 
+## 0.9.7 (beta), 2026-12-24
+
+- Swim at the beaches: ride or walk into the sea. The bike waits on the sand.
+- Wild animals: squirrels, crows, Canada geese, gulls, a coyote, harbour seals and a bald eagle.
+- A new menu with pictures and icons. "Back to a path" moved to Settings.
+- Speech bubbles are larger, start earlier, stay longer, and stay in view after you ride past.
+
 ## 0.9.6 (beta), 2026-12-24
 
 - The campus is decorated for Christmas and New Year: snow on grass, trees and roofs, lights on trees and buildings, a tree with presents at the landmarks, glowing arches, snowmen and evening fireworks.
