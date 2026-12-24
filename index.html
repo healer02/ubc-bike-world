@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Roam UBC</title>
+<meta name="description" content="Ride, walk and explore the UBC Vancouver campus in 3D. A free browser game in beta, made by under_lab. Not an official UBC product.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Roam UBC"><meta property="og:title" content="Roam UBC (Beta)">
+<meta property="og:description" content="Ride, walk and explore the UBC Vancouver campus in 3D. Free, in your browser, on iPad, phone or computer.">
+<meta property="og:url" content="https://healer02.github.io/ubc-bike-world/"><meta property="og:image" content="https://healer02.github.io/ubc-bike-world/img/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A cartoon rider on a bike in front of a holiday market on a 3D campus">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="img/icon-192.png"><link rel="apple-touch-icon" href="img/icon-180.png"><link rel="manifest" href="manifest.json">
 <meta name="claude:search" content="A 3D bike riding game on the real UBC campus, with building shapes, roofs, trees, playgrounds and ground taken from maps and a laser scan. Pick a rider and a hybrid bike, then explore, deliver, race or hunt trees. Riders can stop and look around, get off to walk or run, rescue a lost cat, follow treasure clues and chase a raccoon. They can teleport by tapping the map and go 2 or 5 times faster. Other names: UBC Bike World, bike game, campus tour, campus explorer, open world.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Roam UBC">
@@ -25,6 +31,13 @@
   <div id="toast"></div><div id="count"></div>
 </div>
 <div id="panel"></div>
-<div id="load"><h1>Roam UBC</h1><p>Building the campus</p><div><i></i></div></div>
+<div id="load"><h1>Roam UBC</h1><p>Building the campus</p><div><i></i></div><small>Beta. About 5 MB to load the first time.</small></div>
+<script>
+// Plain message instead of an endless loading bar when this browser cannot run the game
+(function(){ var box=document.getElementById('load'),say=function(t){ if(!box.isConnected||box.dataset.no) return; box.dataset.no=1; box.querySelector('p').textContent=t; box.querySelector('div').style.display='none'; };
+  var gl=null; try{ gl=document.createElement('canvas').getContext('webgl2'); }catch(e){} var lose=gl&&gl.getExtension('WEBGL_lose_context'); if(lose) lose.loseContext();
+  if(!gl||!('noModule' in HTMLScriptElement.prototype)) say('This browser cannot show the 3D campus. Please update it, or try Safari, Chrome, Edge or Firefox on a newer device.');
+  addEventListener('error',function(e){ if(e.target&&e.target.tagName==='SCRIPT'||e.error) say('The game could not start. Please refresh the page, or try another browser.'); },true); })();
+</script>
 <script type="module" src="js/game.js"></script>
 </body></html>

@@ -1,10 +1,20 @@
-# Roam UBC
+# Roam UBC (Beta)
+
+Made by under_lab. Current version: 0.9.0 ([changes](CHANGELOG.md)). This is a personal project, not an official UBC product.
 
 A 3D game for riding, walking and touring a true-scale map of the UBC Vancouver campus. Press Start in the village square, with its holiday market in winter and fountains in summer, then explore, deliver, race, hunt for trees, find a lost cat, solve a treasure hunt or chase raccoons. A short lesson runs on the first play and can be skipped. People, dogs, small street surprises, evening light and rain keep the campus lively. Stop and look around, or get off and walk or run. Cars, buses and the guide trail keep to the right side of the road, and acorns buy new characters, costumes, clothes and rides. It runs in the browser on an iPad, phone or computer.
 
 Play: https://healer02.github.io/ubc-bike-world/
 
 Trailer (made under the earlier name, UBC Bike World): https://healer02.github.io/ubc-bike-world/trailer.mp4
+
+## Beta and feedback
+
+Things may break, look wrong or change. Buildings, paths and traffic are simplified, so do not use the game to find your way. Please report problems and ideas on the [Issues page](https://github.com/healer02/ubc-bike-world/issues). Issues are public, so leave out personal details.
+
+It needs a recent version of Safari, Chrome, Edge or Firefox. Names and progress stay in the player's own browser. The game has no accounts, ads or tracking. GitHub hosts the page and may keep its own visit records.
+
+The UBC Vancouver campus is on the traditional, ancestral and unceded territory of the xʷməθkʷəy̓əm (Musqueam) people.
 
 ## Sources
 
