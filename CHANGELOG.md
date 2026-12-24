@@ -2,6 +2,11 @@
 
 Version numbers: the last number goes up for fixes, the middle one for new features. Version 1.0 will mark the end of the beta.
 
+## 0.9.10 (beta), 2026-12-24
+
+- Speech bubbles are smaller, with letters of a similar size on every screen, and they go away as soon as you pass the person.
+- People start talking a little earlier, so there is still time to read them.
+
 ## 0.9.9 (beta), 2026-12-24
 
 - A small feedback box in the menu. It needs no account and asks for no name or email; the text goes to the maker through Google Forms.
