@@ -53,12 +53,12 @@ function pictures(){
   const t=new T.DataArrayTexture(out,N,N,NAMES.length); t.format=T.RGBAFormat; t.type=T.UnsignedByteType; t.colorSpace=T.SRGBColorSpace; t.wrapS=t.wrapT=T.RepeatWrapping; t.minFilter=T.LinearMipmapLinearFilter; t.magFilter=T.LinearFilter; t.generateMipmaps=true; t.anisotropy=8; t.needsUpdate=true; t.onUpdate=()=>{ t.image.data=null; }; return t;
 }
 
-export function material(sky){
-  const uni={uTex:{value:pictures()},uZen:{value:new T.Color(sky[0])},uHor:{value:new T.Color(sky[1])},uNight:{value:0}}, m=new T.MeshLambertMaterial({vertexColors:true}); m.userData.uni=uni;
+export function material(sky,snow={value:0}){
+  const uni={uTex:{value:pictures()},uZen:{value:new T.Color(sky[0])},uHor:{value:new T.Color(sky[1])},uNight:{value:0},uSnow:snow}, m=new T.MeshLambertMaterial({vertexColors:true}); m.userData.uni=uni;
   m.onBeforeCompile=s=>{ Object.assign(s.uniforms,uni);
     s.vertexShader='attribute vec3 aM; varying vec3 vM; varying vec3 vP; varying vec3 vNw;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vM=aM; vP=position; vNw=normal;');
-    s.fragmentShader='uniform highp sampler2DArray uTex; uniform vec3 uZen,uHor; uniform float uNight; varying vec3 vM; varying vec3 vP; varying vec3 vNw;\n'+s.fragmentShader
-      .replace('#include <map_fragment>','vec4 tx=texture(uTex,vec3(vM.x,1.-vM.y,floor(vM.z+.5)));').replace('#include <color_fragment>','diffuseColor.rgb*=tx.rgb*mix(vec3(1.),vColor.rgb,tx.a)*1.42;')
+    s.fragmentShader='uniform highp sampler2DArray uTex; uniform vec3 uZen,uHor; uniform float uNight,uSnow; varying vec3 vM; varying vec3 vP; varying vec3 vNw;\n'+s.fragmentShader
+      .replace('#include <map_fragment>','vec4 tx=texture(uTex,vec3(vM.x,1.-vM.y,floor(vM.z+.5)));').replace('#include <color_fragment>','diffuseColor.rgb*=tx.rgb*mix(vec3(1.),vColor.rgb,tx.a)*1.42; if(uSnow>0.) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.84,.90),uSnow*.88*smoothstep(.62,.86,vNw.y));')
       .replace('#include <opaque_fragment>',`float gl=(1.-tx.a)*(1.-smoothstep(.06,.3,dot(tx.rgb,vec3(.33)))); if(gl>.02){ vec2 pane=floor(vM.xy*vec2(6.,4.)); vec2 j=fract(sin(vec2(dot(pane,vec2(12.9,78.2)),dot(pane,vec2(39.3,11.1))))*4375.5)-.5; vec3 V=normalize(vP-cameraPosition),Nn=normalize(vNw+vec3(j.x,j.y*.6,-j.x)*.05),Rr=reflect(V,Nn); float fr=.05+.95*pow(1.-abs(dot(V,Nn)),4.);
         float hz=Rr.y+.05*sin(Rr.x*17.)*sin(Rr.z*13.); vec3 zn=mix(uZen,vec3(dot(uZen,vec3(.33))),.45); vec3 sk=mix(uHor,zn,smoothstep(.05,.75,hz))*.85; sk=mix(vec3(.05,.085,.06),sk,smoothstep(.05,.14,hz)); sk+=vec3(1.,.92,.75)*pow(max(dot(Rr,normalize(vec3(-.55,.55,.4))),0.),60.)*.7; outgoingLight=mix(outgoingLight,sk,gl*clamp(.3+fr,0.,.92)); if(uNight>0.){ vec2 rm=floor(vM.xy+vec2(.02)); float on=fract(sin(dot(rm+floor(vP.xz*.09+.5)*.37,vec2(41.3,289.1)))*9187.3); vec3 warm=mix(vec3(1.,.72,.36),vec3(1.,.9,.7),fract(on*7.)); outgoingLight+=warm*gl*step(.52,on)*uNight*(.44+.24*j.y); } }
       #include <opaque_fragment>`); };
@@ -115,7 +115,7 @@ const inRing=(r,x,z)=>{ let c=false; for(let i=0,n=r.length,j=n-2;i<n;j=i,i+=2) 
 export function decodeParts(list){ return list.map(q=>{ const rings=q.slice(4).map(a=>{ const o=new Float32Array(a.length); let x=0,z=0; for(let i=0;i<a.length;i+=2){ x+=a[i]; z+=a[i+1]; o[i]=x/20; o[i+1]=z/20; } return o; }), A=q[0]/1e4,B=q[1]/1e4; return {A,B,C:q[2]/100-A*rings[0][0]-B*rings[0][1],rgb:q[3],rings}; }); }
 
 export function buildReal(W,info={}){
-  const mat=W.realMat=material(W.pal.sky), chunks=new Map(), tint=new T.Color(), gt=new T.Color(), ec=new T.Color(), sc=new T.Color(), rc=new T.Color(), white=new T.Color('#fff'); let tris=0; W.fronts=[];
+  const mat=W.realMat=material(W.pal.sky,W.uSnow), chunks=new Map(), tint=new T.Color(), gt=new T.Color(), ec=new T.Color(), sc=new T.Color(), rc=new T.Color(), white=new T.Color('#fff'); let tris=0; W.fronts=[];
   W.blds.flatMap((b,bi)=>b.name.startsWith('Norma Rose')&&b.parts?schoolPieces(b,L).map(q=>[q,bi]):b.name==='Chan Centre'&&b.parts?(b.scan=b.parts,chanPieces(b,L)).map(q=>[q,bi]):[[b,bi]]).forEach(([b,bi])=>{ if(b.name.includes('Ladner Clock')) return; sd=bi*977+13;
     let ga=0,gn=0,gl=1e9; for(const r of b.rings) for(let i=0;i<r.length;i+=2){ const y=W.ground(r[i],r[i+1]); ga+=y; gn++; gl=Math.min(gl,y); } const base=b.base??mix(gl,ga/gn,.6), S=b.style??style(b,bi,info[bi]);
     const parts=b.parts??[{A:0,B:0,C:base+b.h,rgb:-1,rings:b.rings}]; let bx=0,bz=0,ta=0,main=0;

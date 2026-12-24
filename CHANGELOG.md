@@ -2,6 +2,12 @@
 
 Version numbers: the last number goes up for fixes, the middle one for new features. Version 1.0 will mark the end of the beta.
 
+## 0.9.6 (beta), 2026-12-24
+
+- The campus is decorated for Christmas and New Year: snow on grass, trees and roofs, lights on trees and buildings, a tree with presents at the landmarks, glowing arches, snowmen and evening fireworks.
+- New mission, Santa: follow the sleigh, catch the falling presents and bring them to a Christmas tree.
+- All of this comes down by itself on January 2, 2027, together with the holiday market.
+
 ## 0.9.5 (beta), 2026-12-24
 
 - At 2x and 5x, the delivery clock and the raccoon now speed up too, so faster is no longer easier. Races stay at 1x, so records are fair

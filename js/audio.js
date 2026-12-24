@@ -24,6 +24,7 @@ export function sfx(n){ if(!soundOn||!ctx) return; const t=performance.now();
   if(n==='leaf') for(let i=0;i<5;i++) note(2200+Math.random()*2600,i*.028,.05,'triangle',.035,900);
   if(n==='toot') for(const k of[0,.2]) note(494,k,.13,'triangle',.2); if(n==='busbeep') for(const k of[0,.24]) note(349,k,.18,'triangle',.22);
   if(n==='meow'){ note(620,0,.16,'triangle',.16,900); note(900,.13,.34,'triangle',.17,520); note(1800,.13,.28,'sine',.03,1040); } if(n==='chatter') for(let i=0;i<6;i++) note(760+Math.random()*320,i*.055,.045,'square',.045,520); if(n==='dig') note(190,0,.09,'triangle',.2,80); if(n==='step') note(120,0,.05,'triangle',.05,70);
+  if(n==='gift'){ note(1320,0,.16,'triangle',.1); note(1980,.05,.2,'sine',.07); } if(n==='sleigh') for(let i=0;i<14;i++){ note(4200+(i%3)*380,i*.13,.09,'sine',.05); note(5300,i*.13+.02,.06,'triangle',.03); } if(n==='firework'){ note(95,.35,.35,'triangle',.10,42); for(let i=0;i<7;i++) note(1400+Math.random()*2600,.5+i*.05,.05,'sine',.012); }
   if(n==='count') note(440,0,.2,'square',.1); if(n==='go') note(880,0,.45,'square',.12); if(n==='tap') note(600,0,.06,'triangle',.16); if(n==='lose') [392,330,262].forEach((f,i)=>note(f,i*.16,.28,'triangle',.22)); if(n==='boost') note(200,0,.4,'sawtooth',.07,700); }
 export function wind(v){ if(windGain&&soundOn) windGain.gain.setTargetAtTime(Math.max(0,(v-5)/18)*.16,ctx.currentTime,.2); }
 // soft wandering tune on a five-note scale
