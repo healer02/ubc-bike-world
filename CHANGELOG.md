@@ -2,6 +2,10 @@
 
 Version numbers: the last number goes up for fixes, the middle one for new features. Version 1.0 will mark the end of the beta.
 
+## 0.9.4 (beta), 2026-12-24
+
+- Swiping sideways now turns the view the same way as the finger: right looks right, left looks left
+
 ## 0.9.3 (beta), 2026-12-24
 
 - The way to go is now shown by soft white arrows painted flat on the ground, in place of the blue band and the standing arrows
