@@ -2,6 +2,11 @@
 
 Version numbers: the last number goes up for fixes, the middle one for new features. Version 1.0 will mark the end of the beta.
 
+## 0.9.9 (beta), 2026-12-24
+
+- A small feedback box in the menu. It needs no account and asks for no name or email; the text goes to the maker through Google Forms.
+- A real photo for Wesbrook Community Centre.
+
 ## 0.9.8 (beta), 2026-12-24
 
 - The UBC Rose Garden with its planted terraces, and the plaza with the flagpole above it. Bikes can no longer ride straight down from Main Mall: walk the long stairs, or ride round by the Chan Centre.

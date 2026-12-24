@@ -25,5 +25,6 @@ export const PHOTOS={
   "Martha Piper Fountain":["martha-piper-fountain", "Xicotencatl", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:UBC-Fountain.jpg", "https://creativecommons.org/licenses/by-sa/4.0"],
   "The Bosque":["the-bosque", "a.chelstowska", "CC BY-SA 3.0", "https://commons.wikimedia.org/wiki/File:Seagull_ubc.jpg", "https://creativecommons.org/licenses/by-sa/3.0"],
   "Norma Rose Point School":["norma-rose-point-school", "Jeff Hitchcock", "CC BY 2.0", "https://commons.wikimedia.org/wiki/File:Norma_Rose_Point_School_(32113278514).jpg", "https://creativecommons.org/licenses/by/2.0"],
+  "Wesbrook Community Centre":["wesbrook-community-centre", "Satoru Nakamura", "CC BY 4.0", "https://commons.wikimedia.org/wiki/File:Brockhouse_Park_splash_pad,_UBC,_Vancouver,_2026-10_06.jpg", "https://creativecommons.org/licenses/by/4.0"],
   "Reconciliation Pole":["reconciliation-pole", "Michael Mayer", "CC BY 2.0", "https://commons.wikimedia.org/wiki/File:Reconciliation_Pole_at_UBC.jpg", "https://creativecommons.org/licenses/by/2.0"]
 };
