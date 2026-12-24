@@ -5,6 +5,8 @@ import {prepPlay,swirl} from './play.js';
 import {prepTraffic} from './traffic.js';
 import {prepFence} from './fence.js';
 import {Ground} from './ground.js';
+import {shapeGround,prepGardens} from './gardens.js';
+import {prepNest,placeNest} from './nest.js';
 
 const TILE = 128;                       // metres per terrain tile
 export const S = {WILD:0,GRASS:1,PATH:2,ROAD:3,BED:4,WATER:5,COURT:6,BEACH:7,FARM:8,BLDG:9};
@@ -41,8 +43,8 @@ export class World {
     this.polys=m.polys.map(p=>{ const rings=p.slice(1).map(undelta); return {c:p[0],rings,b:box(rings[0])}; });
     this.strokes=m.strokes.map(s=>{ const r=undelta(s[1]); return {t:s[0],r,b:box(r)}; });
     this.blds=m.buildings.map(b=>{ const rings=b.slice(6).map(undelta); return {name:b[0],use:b[1],h:b[2],lo:b[3],mid:b[4],wip:b[5],rings,b:box(rings[0])}; });
-    if(real) this.addReal(real); this.decodeTrees(m); this.buildNet(m); this.ramps=[];
-    this.tx=Math.ceil(m.w/TILE); this.tz=Math.ceil(m.h/TILE); for(const b of this.blds) b.name=FULL[b.name]??b.name; this.indexTiles(); this.buildWalls(); prepFence(this); this.cleanNet(); prepPlay(this); prepTraffic(this);
+    shapeGround(this); if(real) this.addReal(real); this.decodeTrees(m); this.buildNet(m); this.ramps=[];
+    this.tx=Math.ceil(m.w/TILE); this.tz=Math.ceil(m.h/TILE); for(const b of this.blds) b.name=FULL[b.name]??b.name; this.indexTiles(); this.buildWalls(); prepFence(this); prepGardens(this); prepNest(this); this.cleanNet(); placeNest(this); prepPlay(this); prepTraffic(this);
   }
   decodeTrees(m){
     const A=[m.trees,m.forest].map(t=>({x:u16(t.x),z:u16(t.z),k:bytes(t.k),h:bytes(t.h),w:bytes(t.w),s:t.s?u16(t.s):null}));
@@ -69,6 +71,7 @@ export class World {
   }
   height(x,z){                          // ground plus ramps
     let y=this.ground(x,z)+(this.square?.height(x,z)??0);
+    if(this.decks) for(const {b,f} of this.decks) if(x>=b[0]&&x<=b[2]&&z>=b[1]&&z<=b[3]){ const h=f(x,z); if(h>y) y=h; }   // stairs, terraces and bridges
     for(const r of this.ramps){ const dx=x-r.x,dz=z-r.z; if(dx*dx+dz*dz>16) continue; const f=dx*r.s-dz*r.c, s=dx*r.c+dz*r.s; if(Math.abs(s)<1.6&&f>-2.5&&f<2.5) y=Math.max(y,r.y+(f+2.5)/5*r.h); }
     return y;
   }
@@ -159,14 +162,15 @@ export class World {
     this.wall=new Map(); const add=(x,z,s)=>{ const k=z*1000+x; let a=this.wall.get(k); if(!a) this.wall.set(k,a=[]); a.push(s); };
     for(const b of this.blds) for(const r of b.rings) for(let i=0,n=r.length;i<n;i+=2){ const j=(i+2)%n,s=[r[i],r[i+1],r[j],r[j+1]]; const X0=Math.min(s[0],s[2])-1>>4,X1=Math.max(s[0],s[2])+1>>4,Z0=Math.min(s[1],s[3])-1>>4,Z1=Math.max(s[1],s[3])+1>>4; for(let z=Z0;z<=Z1;z++) for(let x=X0;x<=X1;x++) add(x,z,s); }
   }
+  unwall(b){ for(const L of this.wall.values()) for(let i=L.length-1;i>=0;i--) if(b.rings.some(r=>{ for(let k=0;k<r.length;k+=2) if(r[k]===L[i][0]&&r[k+1]===L[i][1]) return true; })) L.splice(i,1); b.rings=[[]]; b.b=[0,0,0,0]; }
   blockRound(x,z,r){ for(let i=0;i<8;i++){ const a=i*Math.PI/4,b=a+Math.PI/4,s=[x+Math.cos(a)*r,z+Math.sin(a)*r,x+Math.cos(b)*r,z+Math.sin(b)*r]; for(let j=z-r-1>>4;j<=z+r+1>>4;j++) for(let k=x-r-1>>4;k<=x+r+1>>4;k++){ const q=j*1000+k; if(!this.wall.has(q)) this.wall.set(q,[]); this.wall.get(q).push(s); } } }   // a round thing to bump into
   blockLine(ax,az,bx,bz,h=0){ const s=h?[ax,az,bx,bz,h]:[ax,az,bx,bz]; for(let z=Math.min(az,bz)-1>>4;z<=Math.max(az,bz)+1>>4;z++) for(let x=Math.min(ax,bx)-1>>4;x<=Math.max(ax,bx)+1>>4;x++){ const q=z*1000+x; if(!this.wall.has(q)) this.wall.set(q,[]); this.wall.get(q).push(s); } return s; }   // a fence
-  collideWalls(p,R,up=0){               // up: how high off the ground, so low fences can be hopped. Pushes p {x,z} out of walls; returns the wall normal or null
+  collideWalls(p,R,up=0,feet=false){               // up: how high off the ground, so low fences can be hopped. Pushes p {x,z} out of walls; returns the wall normal or null
     let hit=null; const c=this.wall.get((p.z>>4)*1000+(p.x>>4));
-    if(c) for(const s of c){ if(s[4]&&up>s[4]*.42) continue; const dx=s[2]-s[0],dz=s[3]-s[1],l=dx*dx+dz*dz; if(!l) continue; const t=Math.min(1,Math.max(0,((p.x-s[0])*dx+(p.z-s[1])*dz)/l)); const ex=p.x-s[0]-dx*t,ez=p.z-s[1]-dz*t,d=Math.hypot(ex,ez); if(d<R&&d>1e-4){ hit={x:ex/d,z:ez/d}; p.x+=hit.x*(R-d); p.z+=hit.z*(R-d); } }
+    if(c) for(const s of c){ if(s[4]&&up>s[4]*.42||feet&&s.feet) continue; const dx=s[2]-s[0],dz=s[3]-s[1],l=dx*dx+dz*dz; if(!l) continue; const t=Math.min(1,Math.max(0,((p.x-s[0])*dx+(p.z-s[1])*dz)/l)); const ex=p.x-s[0]-dx*t,ez=p.z-s[1]-dz*t,d=Math.hypot(ex,ez); if(d<R&&d>1e-4){ hit={x:ex/d,z:ez/d,feet:s.feet}; p.x+=hit.x*(R-d); p.z+=hit.z*(R-d); } }
     return hit;
   }
-  collide(p,R,up){ return this.collideWalls(p,R,up); }
+  collide(p,R,up,feet){ return this.collideWalls(p,R,up,feet); }
   trunk(x,z){                           // the tree trunk you are brushing past, if any: trees are springy, never walls
     const t=this.tr; let best=null,bd=1; for(let gz=(z-1>>5);gz<=(z+1>>5);gz++) for(let gx=(x-1>>5);gx<=(x+1>>5);gx++) for(const i of this.tcell[gz*this.gw+gx]??[]){ if(this.soft[i]) continue; const r=.42+Math.min(.3,t.h[i]*.008),d=Math.hypot(x-t.x[i],z-t.z[i]); if(d/r<bd){ bd=d/r; best={x:t.x[i],z:t.z[i],r,d,i}; } } return best;
   }
@@ -175,7 +179,7 @@ export class World {
   }
   sight(ax,az,bx,bz,cam=false){         // fraction of a→b that is free of walls; the camera sees through fences
     let best=1; const n=Math.ceil(Math.hypot(bx-ax,bz-az)/8); const seen=new Set();
-    for(let q=0;q<=n;q++){ const k=((az+(bz-az)*q/n)>>4)*1000+((ax+(bx-ax)*q/n)>>4); if(seen.has(k)) continue; seen.add(k); for(const s of this.wall.get(k)??[]){ if(cam&&s[4]) continue; const rx=bx-ax,rz=bz-az,sx=s[2]-s[0],sz=s[3]-s[1],d=rx*sz-rz*sx; if(!d) continue; const t=((s[0]-ax)*sz-(s[1]-az)*sx)/d,u=((s[0]-ax)*rz-(s[1]-az)*rx)/d; if(t>0&&t<best&&u>=0&&u<=1) best=t; } }
+    for(let q=0;q<=n;q++){ const k=((az+(bz-az)*q/n)>>4)*1000+((ax+(bx-ax)*q/n)>>4); if(seen.has(k)) continue; seen.add(k); for(const s of this.wall.get(k)??[]){ if(cam&&(s[4]||s.feet)) continue; const rx=bx-ax,rz=bz-az,sx=s[2]-s[0],sz=s[3]-s[1],d=rx*sz-rz*sx; if(!d) continue; const t=((s[0]-ax)*sz-(s[1]-az)*sx)/d,u=((s[0]-ax)*rz-(s[1]-az)*rx)/d; if(t>0&&t<best&&u>=0&&u<=1) best=t; } }
     return best;
   }
 

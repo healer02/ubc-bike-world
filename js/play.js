@@ -1,6 +1,7 @@
 // Playgrounds, sports courts and Norma Rose Point School: ground colours, equipment, cars and the school's special shapes.
 import * as T from '../vendor/three.module.min.js';
 import {Kit} from './kit.js';
+import {YARDS,paintGardens} from './gardens.js';
 const S={GRASS:1,PATH:2,ROAD:3,BED:4,COURT:6,BLDG:9};                   // same numbers as in world.js
 const hyp=Math.hypot, flat=a=>a.flat(), WOOD='#c08a54', STEEL='#c9ced2', CONC='#cfccc4';
 
@@ -25,7 +26,7 @@ const YARD=[
   ['brick',S.PATH,Q([0,935,35,898,75,892,86,930,50,958,5,978])],['tan',S.COURT,disc(200,945,45)],['tan',S.COURT,Q([305,1195,395,1145,406,1160,378,1238,340,1235])],['tan',S.PATH,disc(630,1005,17)],
   ['rubber',S.COURT,Q([328,1020,400,1022,440,1040,482,1052,487,1072,455,1098,400,1125,318,1163,312,1130,316,1080])]
 ];
-const FILL={pave:'#cbc6bb',asphalt:'#7d8184',sand:'#dcd5c5',tan:'#d9bd8f',brick:'#b8755f',rubber:'#3f9aa0'};
+const FILL={pave:'#cbc6bb',asphalt:'#7d8184',sand:'#dcd5c5',tan:'#d9bd8f',brick:'#b8755f',rubber:'#3f9aa0',grid:'#c9c6be',stone:'#b9b5ab'};
 
 // ---------- what each playground gets ----------
 // poly number in the campus layer: [ground, colours, equipment in order of importance]
@@ -40,13 +41,13 @@ const sq=r=>{ // rectangle that fits a four-corner court: centre, long direction
 export function prepPlay(W){                                             // before the ground is painted
   const box=r=>{ let b=[1e9,1e9,-1e9,-1e9]; for(let i=0;i<r.length;i+=2){ b[0]=Math.min(b[0],r[i]); b[1]=Math.min(b[1],r[i+1]); b[2]=Math.max(b[2],r[i]); b[3]=Math.max(b[3],r[i+1]); } return b; };
   const put=(r,sf)=>{ const b=box(r); for(let z=b[1]>>1;z<=b[3]>>1;z++) for(let x=b[0]>>1;x<=b[2]>>1;x++) if(inRing(r,x*2+1,z*2+1)){ const k=z*(W.W/2)+x; if(W.sf[k]!==S.BLDG) W.sf[k]=sf; } };
-  W.yard=YARD.map(([k,sf,r])=>{ put(r,sf); return {k,r,b:box(r)}; }); W.courts=[];
+  W.yard=[...YARD,...YARDS].map(([k,sf,r])=>{ put(r,sf); return {k,r,b:box(r)}; }); W.courts=[];
   // the scan's tree finder took the school's roof edge and the real climbing frames for small trees: leave those out
   { const t=W.tr,toEdge=(r,x,z)=>{ let d=1e9; for(let i=0,n=r.length;i<n;i+=2){ const j=(i+2)%n,a=r[j]-r[i],c=r[j+1]-r[i+1],q=Math.min(1,Math.max(0,((x-r[i])*a+(z-r[i+1])*c)/(a*a+c*c||1))); d=Math.min(d,hyp(x-r[i]-a*q,z-r[i+1]-c*q)); } return d; };
     for(let cz=1370>>5;cz<=1570>>5;cz++) for(let cx=2460>>5;cx<=2760>>5;cx++){ const L=W.tcell[cz*W.gw+cx]; for(let q=L.length-1;q>=0;q--){ const i=L[q],x=t.x[i],z=t.z[i]; if(i<W.campusTrees) continue; if([WEST,EAST,ENTRY,LOW,SHED,GYM].some(r=>inRing(r,x,z)||toEdge(r,x,z)<1.6)||t.h[i]<4.6&&W.yard.some(y=>(y.k==='rubber'||y.k==='tan')&&inRing(y.r,x,z))) L.splice(q,1); } } }
-  for(const s of W.strokes) if(s.t>4&&s.t<8){ const m=(s.r.length>>2)*2; s.bare=W.yard.some(y=>y.k==='asphalt'&&inRing(y.r,s.r[m],s.r[m+1])); }
+  for(const s of W.strokes) if(s.t>4&&s.t<8){ const m=(s.r.length>>2)*2; s.bare=W.yard.some(y=>(y.k==='asphalt'||y.k==='grid')&&inRing(y.r,s.r[m],s.r[m+1])); }
   for(const i in PLAY){ const p=W.polys[i]; if(p) p.look=LOOKS[PLAY[i][0]]; } for(const i in COURT){ const p=W.polys[i]; if(!p) continue; p.look=[COURT[i]==='volley'?'#e3cf9f':COURT[i]==='tennis'?'#3f7f5a':'#5b7f9c']; W.courts.push({t:COURT[i],b:p.b,...sq(p.rings[0])}); }
-  W.extraPaint=(g,x0,z0,w,h,detail)=>paintYard(W,g,x0,z0,w,h,detail);
+  W.extraPaint=(g,x0,z0,w,h,detail)=>{ paintYard(W,g,x0,z0,w,h,detail); paintGardens(W,g,x0,z0,w,h,detail); };
 }
 const inRing=(r,x,z)=>{ let c=false; for(let i=0,n=r.length,j=n-2;i<n;j=i,i+=2) if((r[i+1]>z)!==(r[j+1]>z)&&x<(r[j]-r[i])*(z-r[i+1])/(r[j+1]-r[i+1])+r[i]) c=!c; return c; };
 const blobs=(g,b,cols)=>{ let s=(b[0]*7+b[1])|0; const R=()=>(s=(s*16807+11)%2147483647)/2147483647; for(let i=0;i<9;i++){ g.fillStyle=cols[1+i%2]; g.beginPath(); g.ellipse(b[0]+R()*(b[2]-b[0]),b[1]+R()*(b[3]-b[1]),1+R()*2.6,1+R()*2,R()*3,0,7); g.fill(); } };
