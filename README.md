@@ -6,7 +6,7 @@ A 3D game for riding, walking and touring a true-scale map of the UBC Vancouver 
 
 Play: https://healer02.github.io/ubc-bike-world/
 
-Trailer (made under the earlier name, UBC Bike World): https://healer02.github.io/ubc-bike-world/trailer.mp4
+Trailer: https://healer02.github.io/ubc-bike-world/trailer.mp4
 
 ## Beta and feedback
 

@@ -6,6 +6,7 @@ Version numbers: the last number goes up for fixes, the middle one for new featu
 
 - A small feedback box in the menu. It needs no account and asks for no name or email; the text goes to the maker through Google Forms.
 - A real photo for Wesbrook Community Centre.
+- A new trailer with the new name, places and seasons.
 
 ## 0.9.8 (beta), 2026-12-24
 
