@@ -54,13 +54,13 @@ function pictures(){
 }
 
 export function material(sky){
-  const uni={uTex:{value:pictures()},uZen:{value:new T.Color(sky[0])},uHor:{value:new T.Color(sky[1])}}, m=new T.MeshLambertMaterial({vertexColors:true}); m.userData.uni=uni;
+  const uni={uTex:{value:pictures()},uZen:{value:new T.Color(sky[0])},uHor:{value:new T.Color(sky[1])},uNight:{value:0}}, m=new T.MeshLambertMaterial({vertexColors:true}); m.userData.uni=uni;
   m.onBeforeCompile=s=>{ Object.assign(s.uniforms,uni);
     s.vertexShader='attribute vec3 aM; varying vec3 vM; varying vec3 vP; varying vec3 vNw;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vM=aM; vP=position; vNw=normal;');
-    s.fragmentShader='uniform highp sampler2DArray uTex; uniform vec3 uZen,uHor; varying vec3 vM; varying vec3 vP; varying vec3 vNw;\n'+s.fragmentShader
+    s.fragmentShader='uniform highp sampler2DArray uTex; uniform vec3 uZen,uHor; uniform float uNight; varying vec3 vM; varying vec3 vP; varying vec3 vNw;\n'+s.fragmentShader
       .replace('#include <map_fragment>','vec4 tx=texture(uTex,vec3(vM.x,1.-vM.y,floor(vM.z+.5)));').replace('#include <color_fragment>','diffuseColor.rgb*=tx.rgb*mix(vec3(1.),vColor.rgb,tx.a)*1.42;')
       .replace('#include <opaque_fragment>',`float gl=(1.-tx.a)*(1.-smoothstep(.06,.3,dot(tx.rgb,vec3(.33)))); if(gl>.02){ vec2 pane=floor(vM.xy*vec2(6.,4.)); vec2 j=fract(sin(vec2(dot(pane,vec2(12.9,78.2)),dot(pane,vec2(39.3,11.1))))*4375.5)-.5; vec3 V=normalize(vP-cameraPosition),Nn=normalize(vNw+vec3(j.x,j.y*.6,-j.x)*.05),Rr=reflect(V,Nn); float fr=.05+.95*pow(1.-abs(dot(V,Nn)),4.);
-        float hz=Rr.y+.05*sin(Rr.x*17.)*sin(Rr.z*13.); vec3 zn=mix(uZen,vec3(dot(uZen,vec3(.33))),.45); vec3 sk=mix(uHor,zn,smoothstep(.05,.75,hz))*.85; sk=mix(vec3(.05,.085,.06),sk,smoothstep(.05,.14,hz)); sk+=vec3(1.,.92,.75)*pow(max(dot(Rr,normalize(vec3(-.55,.55,.4))),0.),60.)*.7; outgoingLight=mix(outgoingLight,sk,gl*clamp(.3+fr,0.,.92)); }
+        float hz=Rr.y+.05*sin(Rr.x*17.)*sin(Rr.z*13.); vec3 zn=mix(uZen,vec3(dot(uZen,vec3(.33))),.45); vec3 sk=mix(uHor,zn,smoothstep(.05,.75,hz))*.85; sk=mix(vec3(.05,.085,.06),sk,smoothstep(.05,.14,hz)); sk+=vec3(1.,.92,.75)*pow(max(dot(Rr,normalize(vec3(-.55,.55,.4))),0.),60.)*.7; outgoingLight=mix(outgoingLight,sk,gl*clamp(.3+fr,0.,.92)); if(uNight>0.){ vec2 rm=floor(vM.xy+vec2(.02)); float on=fract(sin(dot(rm+floor(vP.xz*.09+.5)*.37,vec2(41.3,289.1)))*9187.3); vec3 warm=mix(vec3(1.,.72,.36),vec3(1.,.9,.7),fract(on*7.)); outgoingLight+=warm*gl*step(.52,on)*uNight*(.44+.24*j.y); } }
       #include <opaque_fragment>`); };
   return m;
 }

@@ -4,6 +4,7 @@ import {buildReal,decodeParts} from './real.js';
 import {prepPlay,swirl} from './play.js';
 import {prepTraffic} from './traffic.js';
 import {prepFence} from './fence.js';
+import {Ground} from './ground.js';
 
 const TILE = 128;                       // metres per terrain tile
 export const S = {WILD:0,GRASS:1,PATH:2,ROAD:3,BED:4,WATER:5,COURT:6,BEACH:7,FARM:8,BLDG:9};
@@ -53,7 +54,7 @@ export class World {
   }
   fineGround(g){                        // 2 m ground from the laser scan, for the tiles that have it
     const D=bytes(g.d),n=65; let at=0; const next=()=>{ const b=D[at++]; if(b!==128) return b<<24>>24; at+=2; return (D[at-2]|D[at-1]<<8)<<16>>16; }; this.fine=new Array(Math.ceil(this.W/TILE)*Math.ceil(this.H/TILE)); const TX=Math.ceil(this.W/TILE);
-    g.t.forEach((id,q)=>{ const a=new Float32Array(n*n),v=new Int32Array(n*n); for(let j=0;j<n;j++) for(let i=0;i<n;i++){ const k=j*n+i; v[k]=next()+(j?v[k-n]:0)+(i?v[k-1]:0)-(i&&j?v[k-n-1]:0); a[k]=v[k]/50; } this.fine[id]=a; const X=id%TX*16,Z=(id/TX|0)*16; for(let j=0;j<=16;j++) for(let i=0;i<=16;i++){ const k=(Z+j)*this.nx+X+i; if(X+i<this.nx&&Z+j<this.ny) this.hgt[k]=a[j*4*n+i*4]; } });
+    g.t.forEach((id,q)=>{ const a=new Float32Array(n*n),v=new Int32Array(n*n); for(let j=0;j<n;j++) for(let i=0;i<n;i++){ const k=j*n+i; v[k]=next()+(j?v[k-n]:0)+(i?v[k-1]:0)-(i&&j?v[k-n-1]:0); a[k]=v[k]/(g.q??50); } this.fine[id]=a; const X=id%TX*16,Z=(id/TX|0)*16; for(let j=0;j<=16;j++) for(let i=0;i<=16;i++){ const k=(Z+j)*this.nx+X+i; if(X+i<this.nx&&Z+j<this.ny) this.hgt[k]=a[j*4*n+i*4]; } });
   }
   addReal(real){                        // real roof shapes, and buildings the campus layer does not have
     this.scanned=0; for(const i in real.b){ this.blds[i].parts=decodeParts(real.b[i]); this.scanned++; }
@@ -67,7 +68,7 @@ export class World {
     return u+v<=1 ? a+(b-a)*u+(e-a)*v : d+(e-d)*(1-u)+(b-d)*(1-v);
   }
   height(x,z){                          // ground plus ramps
-    let y=this.ground(x,z);
+    let y=this.ground(x,z)+(this.square?.height(x,z)??0);
     for(const r of this.ramps){ const dx=x-r.x,dz=z-r.z; if(dx*dx+dz*dz>16) continue; const f=dx*r.s-dz*r.c, s=dx*r.c+dz*r.s; if(Math.abs(s)<1.6&&f>-2.5&&f<2.5) y=Math.max(y,r.y+(f+2.5)/5*r.h); }
     return y;
   }
@@ -80,17 +81,13 @@ export class World {
     this.polys.forEach((p,i)=>put(this.iPoly,i,p.b,1)); this.strokes.forEach((s,i)=>put(this.iStroke,i,s.b,8)); this.blds.forEach((b,i)=>put(this.iBld,i,b.b,Math.min(45,b.h)*.7+2));
   }
   path(rings,close=true){ const p=new Path2D(); for(const r of rings){ p.moveTo(r[0],r[1]); for(let i=2;i<r.length;i+=2) p.lineTo(r[i],r[i+1]); if(close) p.closePath(); } return p; }
-  grain(mat){                           // close-up grit, so the ground is not a flat colour next to the wheels
-    if(!this.gr){ const c=canvas(256),g=c.getContext('2d'); g.fillStyle='#808080'; g.fillRect(0,0,256,256); for(let i=0;i<9000;i++){ const v=rnd()*255|0; g.fillStyle=`rgba(${v},${v},${v},.3)`; const s=.6+rnd()*2.6; g.fillRect(rnd()*256,rnd()*256,s,s); } this.gr=new T.CanvasTexture(c); this.gr.wrapS=this.gr.wrapT=T.RepeatWrapping; this.gr.anisotropy=8; }
-    mat.onBeforeCompile=q=>{ q.uniforms.uG={value:this.gr}; q.vertexShader='varying vec3 vGp;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vGp=position;'); q.fragmentShader='uniform sampler2D uG; varying vec3 vGp;\n'+q.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n float gd=distance(vGp,cameraPosition); float g1=texture2D(uG,vGp.xz*.45).r+texture2D(uG,vGp.xz*.11).r; diffuseColor.rgb*=1.+(g1-1.)*.85*(1.-smoothstep(12.,90.,gd));'); }; return mat;
-  }
   makePatterns(){
     const P=this.pal, mk=(base,f)=>{ const c=canvas(128),g=c.getContext('2d'); g.fillStyle=base; g.fillRect(0,0,128,128); f(g); const p=g.createPattern(c,'repeat'); p.setTransform(new DOMMatrix().scale(1/10)); return p; };
     const dots=(cols,n,a,b)=>g=>{ for(let i=0;i<n;i++){ g.fillStyle=cols[i%cols.length]; const r=a+rnd()*(b-a),x=rnd()*128,y=rnd()*128; for(const ox of[-128,0,128]) for(const oy of[-128,0,128]){ g.beginPath(); g.arc(x+ox,y+oy,r,0,7); g.fill(); } } };
     this.pat={ wild:mk(P.wild,dots([shade(P.wild,.84),shade(P.wild,1.12),shade(P.wild,.93)],420,1,5)), grass:mk(P.grass,dots([shade(P.grass,.92),shade(P.grass,1.06),shade(P.grass,.97),'#a39c5c22'],420,.6,3)),
       bed:mk(P.bed,g=>{ dots([shade(P.bed,.78),shade(P.bed,1.2),shade(P.bed,.9)],60,3,9)(g); if(P!==SEASONS.winter) dots(['#ffd65c','#ff8fa8','#ffffff'],7,1.5,2.6)(g); }),
       farm:mk('#a9794a',g=>{ g.fillStyle='#8d6139'; for(let y=0;y<128;y+=32) g.fillRect(0,y,128,13); g.fillStyle=P.grass; for(let y=22;y<128;y+=32) for(let x=6;x<128;x+=16){ g.beginPath(); g.arc(x,y,5,0,7); g.fill(); } }),
-      path:mk('#c8c3b8',g=>{ g.strokeStyle='#b3aea3'; g.lineWidth=1.5; g.strokeRect(0,0,64,64); g.strokeRect(64,64,64,64); g.strokeRect(64,0,64,64); }), road:mk('#6a6d70',dots(['#646769','#707376'],160,.6,1.8)) };
+      path:mk('#c2bdb1',dots(['#bdb8ac','#c7c2b6','#b9b4a8'],70,2,9)), road:mk('#66696c',dots(['#626568','#6b6e71','#5f6265'],80,2,10)) };
   }
   paint(g,x0,z0,w,h,s,ip,is,ib,detail){
     const {pat}=this; g.setTransform(s,0,0,s,-x0*s,-z0*s); g.fillStyle=detail?pat.wild:this.pal.wild; g.fillRect(x0,z0,w,h);
@@ -121,11 +118,11 @@ export class World {
     if(!this.tiles) this.buildTerrain(); for(const k of this.tiles){ if(k.tex) this.freeTile(k); }
     if(this.realMat){ const u=this.realMat.userData.uni; u.uZen.value.set(this.pal.sky[0]); u.uHor.value.set(this.pal.sky[1]); }
     this.buildSky(); if(this.treeSets) this.colourTrees();
-    this.scene.fog.color.set(this.pal.fog); this.hemi.groundColor.set(name==='winter'?'#b9bdb8':'#a39d8a'); this.sun.intensity=this.pal.sun;
+    this.scene.fog.color.set(this.pal.fog); this.earth?.colour(); this.earth?.uni.uSky.value.set(this.pal.sky[1]); this.hemi.groundColor.set(name==='winter'?'#b9bdb8':'#a39d8a'); this.sun.intensity=this.pal.sun;
   }
   buildTerrain(){
     const c=this.cell,n=TILE/c,h=this.hgt,nx=this.nx; this.farMat=new T.MeshLambertMaterial({map:this.farTex}); this.tiles=[];
-    this.pool={1024:[],512:[]}; this.scratch={1024:canvas(1024),512:canvas(512)};
+    this.pool={1024:[],512:[]}; this.earth??=new Ground(this); this.scratch={1024:canvas(1024),512:canvas(512)};
     const idx=[]; for(let j=0;j<n;j++) for(let i=0;i<n;i++){ const a=j*(n+1)+i; idx.push(a,a+n+1,a+1,a+1,a+n+1,a+n+2); }
     for(let tz=0;tz<this.tz;tz++) for(let tx=0;tx<this.tx;tx++){
       const P=[],N=[],U=[],V=[]; let lo=1e9;
@@ -142,7 +139,7 @@ export class World {
     [[t=>[t,0],1],[t=>[t,64],0],[t=>[0,t],0],[t=>[64,t],1]].forEach(([f,w],s)=>{ const o=n*n+s*n; for(let t=0;t<n;t++){ const [i,j]=f(t); put(o+t,i,j,1.2); if(t<64){ const a=j*n+i,[i2,j2]=f(t+1),b=j2*n+i2; w?I.push(a,b,o+t,b,o+t+1,o+t):I.push(a,o+t,b,b,o+t,o+t+1); } } });
     const g=new T.BufferGeometry(); g.setAttribute('position',new T.BufferAttribute(P,3)); g.setAttribute('normal',new T.BufferAttribute(Nn,3)); g.setAttribute('uv',new T.BufferAttribute(U,2)); g.setAttribute('uv1',new T.BufferAttribute(V,2)); g.setIndex(I); k.cg=k.m.geometry; k.fg=g;
   }
-  freeTile(k){ this.pool[k.size].push(k.mat); k.m.material=this.farMat; k.tex=null; k.size=0; }
+  freeTile(k){ if(k.size===1024) this.earth.drop(k); this.pool[k.size].push(k.mat); k.m.material=this.farMat; k.tex=null; k.size=0; }
   updateTiles(x,z,max=1){
     if(this.realMeshes) for(const m of this.realMeshes){ const c=m.geometry.boundingSphere; m.visible=Math.hypot(c.center.x-x,c.center.z-z)-c.radius<this.R*2.1; }
                   // draw at most `max` crisp ground tiles per call
@@ -151,8 +148,8 @@ export class World {
     want.sort((a,b)=>a[0]-b[0]);
     for(const [,k,s] of want){ if(done++>=max) break; const c=this.scratch[s],i=k.tz*this.tx+k.tx;
       this.paint(c.getContext('2d'),k.tx*TILE,k.tz*TILE,TILE,TILE,s/TILE,this.iPoly[i],this.iStroke[i],this.iBld[i],true);
-      let mat=this.pool[s].pop(); if(!mat){ const t=new T.CanvasTexture(c); t.flipY=false; t.colorSpace=T.SRGBColorSpace; t.anisotropy=8; mat=this.grain(new T.MeshLambertMaterial({map:t})); }
-      mat.map.needsUpdate=true; this.renderer.initTexture(mat.map); k.mat=mat; k.tex=mat.map; k.size=s; k.m.material=mat; }
+      let mat=this.pool[s].pop(); if(!mat){ const t=new T.CanvasTexture(c); t.flipY=false; t.colorSpace=T.SRGBColorSpace; t.anisotropy=8; mat=this.earth.dress(new T.MeshLambertMaterial({map:t}),s===1024); }
+      mat.map.needsUpdate=true; this.renderer.initTexture(mat.map); k.mat=mat; k.tex=mat.map; k.size=s; k.m.material=mat; if(s===1024){ this.earth.mask(k); this.earth.upload(k,mat); this.earth.curbs(k); } }
     return want.length;
   }
 
@@ -163,7 +160,7 @@ export class World {
     for(const b of this.blds) for(const r of b.rings) for(let i=0,n=r.length;i<n;i+=2){ const j=(i+2)%n,s=[r[i],r[i+1],r[j],r[j+1]]; const X0=Math.min(s[0],s[2])-1>>4,X1=Math.max(s[0],s[2])+1>>4,Z0=Math.min(s[1],s[3])-1>>4,Z1=Math.max(s[1],s[3])+1>>4; for(let z=Z0;z<=Z1;z++) for(let x=X0;x<=X1;x++) add(x,z,s); }
   }
   blockRound(x,z,r){ for(let i=0;i<8;i++){ const a=i*Math.PI/4,b=a+Math.PI/4,s=[x+Math.cos(a)*r,z+Math.sin(a)*r,x+Math.cos(b)*r,z+Math.sin(b)*r]; for(let j=z-r-1>>4;j<=z+r+1>>4;j++) for(let k=x-r-1>>4;k<=x+r+1>>4;k++){ const q=j*1000+k; if(!this.wall.has(q)) this.wall.set(q,[]); this.wall.get(q).push(s); } } }   // a round thing to bump into
-  blockLine(ax,az,bx,bz,h=0){ const s=h?[ax,az,bx,bz,h]:[ax,az,bx,bz]; for(let z=Math.min(az,bz)-1>>4;z<=Math.max(az,bz)+1>>4;z++) for(let x=Math.min(ax,bx)-1>>4;x<=Math.max(ax,bx)+1>>4;x++){ const q=z*1000+x; if(!this.wall.has(q)) this.wall.set(q,[]); this.wall.get(q).push(s); } }   // a fence
+  blockLine(ax,az,bx,bz,h=0){ const s=h?[ax,az,bx,bz,h]:[ax,az,bx,bz]; for(let z=Math.min(az,bz)-1>>4;z<=Math.max(az,bz)+1>>4;z++) for(let x=Math.min(ax,bx)-1>>4;x<=Math.max(ax,bx)+1>>4;x++){ const q=z*1000+x; if(!this.wall.has(q)) this.wall.set(q,[]); this.wall.get(q).push(s); } return s; }   // a fence
   collideWalls(p,R,up=0){               // up: how high off the ground, so low fences can be hopped. Pushes p {x,z} out of walls; returns the wall normal or null
     let hit=null; const c=this.wall.get((p.z>>4)*1000+(p.x>>4));
     if(c) for(const s of c){ if(s[4]&&up>s[4]*.42) continue; const dx=s[2]-s[0],dz=s[3]-s[1],l=dx*dx+dz*dz; if(!l) continue; const t=Math.min(1,Math.max(0,((p.x-s[0])*dx+(p.z-s[1])*dz)/l)); const ex=p.x-s[0]-dx*t,ez=p.z-s[1]-dz*t,d=Math.hypot(ex,ez); if(d<R&&d>1e-4){ hit={x:ex/d,z:ez/d}; p.x+=hit.x*(R-d); p.z+=hit.z*(R-d); } }
@@ -200,7 +197,7 @@ export class World {
     const mat=new T.MeshLambertMaterial({vertexColors:true}); mat.onBeforeCompile=s=>{ Object.assign(s.uniforms,this.uni); s.vertexShader='varying vec3 vL; varying float vH,vLf;\nuniform vec3 uP;uniform float uR,uT;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       vec3 o=instanceMatrix[3].xyz; float far=distance(o.xz,uP.xz); float g=clamp((uR-far)/70.,0.,1.); transformed*=g; float sw=sin(uT*1.3+o.x*.3+o.z*.2)*.018*position.y; transformed.x+=sw; transformed.z+=sw*.6; vL=(instanceMatrix*vec4(transformed,1.)).xyz; vH=position.y; vLf=step(.9,color.r);`);
       s.fragmentShader='uniform float uW; uniform vec3 uB; varying vec3 vL; varying float vH,vLf;\nfloat h3(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }\nfloat n3(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
- vec3 sg=uB-cameraPosition; float st=clamp(dot(vL-cameraPosition,sg)/dot(sg,sg),0.,.93); float sd=length(vL-cameraPosition-sg*st); float dz=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))); if(dz>(vLf>.5?smoothstep(.8,2.1,sd):smoothstep(.1,.55,sd))) discard; float td=distance(vL,cameraPosition); float nf=1.-smoothstep(70.,150.,td); float a1=n3(vL*1.6),a2=nf>0.?n3(vL*6.5):.5; if(vLf>.5){ if(uW>.5&&vColor.r>vColor.g*1.04&&(nf>0.?a2:h3(floor(vL*2.2)))>.5-.1*nf) discard; diffuseColor.rgb*=(.62+.62*a1+.95*(a2-.5)*nf)*(.62+.6*vH)*1.15; if(nf>0.){ float e=abs(dot(normalize(vNormal),normalize(vViewPosition))); if(e<.5&&a2>e*1.5+.22) discard; } }`); };
+ vec3 sg=uB-cameraPosition; float st=clamp(dot(vL-cameraPosition,sg)/dot(sg,sg),0.,.93); float sd=length(vL-cameraPosition-sg*st); float dz=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))); if(dz>(vLf>.5?smoothstep(.8,2.1,sd):smoothstep(.1,.55,sd))) discard; float td=distance(vL,cameraPosition); float nf=1.-smoothstep(70.,150.,td); float a1=n3(vL*1.6),a2=nf>0.?n3(vL*6.5):.5; if(vLf>.5){ if(uW>.5&&vColor.r>vColor.g*1.04&&(nf>0.?a2:h3(floor(vL*2.2)))>.5-.1*nf) discard; diffuseColor.rgb*=(.62+.62*a1+.95*(a2-.5)*nf)*(.62+.6*vH)*1.15; if(nf>0.){ float e=abs(dot(normalize(vNormal),normalize(vViewPosition))); if(e<.5&&a2>e*1.5+.22) discard; } } else { float bk=nf>0.?n3(vL*vec3(9.,1.3,9.))*.65+n3(vL*vec3(23.,3.,23.))*.35:.5; diffuseColor.rgb=mix(vec3(.105,.078,.058),vec3(.30,.24,.185),smoothstep(.22,.78,bk)); }`); };
     this.treeSets={}; for(const k in geo){ const m=new T.InstancedMesh(geo[k],mat,k.endsWith('N')?500:k.startsWith('tall')?400:7000); m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(m.count*3),3); m.count=0; m.frustumCulled=false; this.scene.add(m); this.treeSets[k]=m; }
     if(this.pal) this.colourTrees();
   }

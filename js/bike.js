@@ -17,12 +17,14 @@ export class Bike {
   place(x,z,h){ this.x=x; this.z=z; this.h=h; this.y=this.w.height(x,z); this.v=0; this.vy=0; this.air=false; this.pitch=0; this.inB=0; }
   // input: {steer -1..1, go, brake, boost, hop}; returns a list of things that happened
   step(dt,I){                           // short sub-steps so fast bikes never pass through walls
-    const n=Math.min(12,Math.ceil(Math.abs(this.v)*dt/.35)||1); let ev=[]; for(let i=0;i<n;i++){ const e=this.sub(dt/n,i?{...I,hop:false}:I); if(e.length) ev=ev.concat(e); } return ev;
+    const n=Math.min(12,Math.ceil(Math.abs(this.v)*dt/.35)||1),x0=this.x,z0=this.z; let ev=[]; for(let i=0;i<n;i++){ const e=this.sub(dt/n,i?{...I,hop:false}:I); if(e.length) ev=ev.concat(e); } this.curb(x0,z0,dt,ev); return ev;
   }
+  curb(x0,z0,dt,ev){                    // wheels over a stone curb: a little shake and a tap, never a stop
+    this.joltT=(this.joltT??9)+dt; if(this.air||this.x===x0&&this.z===z0||Math.hypot(this.x-x0,this.z-z0)>8) return; const h=this.w.earth?.crossed(x0,z0,this.x,this.z)??0; if(h&&this.joltT>.12){ this.joltT=0; this.jolt=h>.05?1:.32; if(h>.05) ev.push('curb'); } }
   sub(dt,I){
     const w=this.w, ev=[], sf=w.surface(this.x,this.z), grip=GRIP[sf]; this.sf=sf;
     this.steer+=(I.steer-this.steer)*Math.min(1,dt*(Math.abs(I.steer)>Math.abs(this.steer)?9:13));
-    if(this.energy<=0) this.dry=true; else if(this.energy>.6||!I.boost) this.dry=false; this.boosting=I.boost&&!this.dry&&!I.brake; this.energy=clamp(this.energy+(this.boosting?-.3*(this.eco||1):.035)*dt,0,1);
+    if(this.energy<=0) this.dry=true; else if(this.energy>.6||!I.boost) this.dry=false; this.boosting=I.boost&&!this.dry&&!I.brake; this.sweet=Math.max(0,(this.sweet||0)-dt); this.energy=clamp(this.energy+(this.boosting?(this.sweet?0:-.3*(this.eco||1)):.035)*dt,0,1);
     this.calm=Math.max(0,(this.calm||0)-dt); const k=this.calm?1:this.k, hot=k>1; const cruise=Math.min(62,(this.boosting?16:I.boost?11.5:10)*k)*(this.boosting?Math.max(grip,.82):grip), fx=Math.sin(this.h), fz=-Math.cos(this.h);
     const slope=this.air?0:(w.height(this.x+fx*1.2,this.z+fz*1.2)-w.height(this.x-fx*1.2,this.z-fz*1.2))/2.4;
     if(!this.air){
@@ -58,7 +60,7 @@ export class Bike {
   }
   // on foot. input: {m how far the stick is pushed 0..1, a the heading to walk to, run, hop}
   walk(dt,I){
-    const w=this.w,ev=[],wet=w.surface(this.x,this.z)===S.WATER,want=I.m*(I.run?6.8:3.2)*(wet?.55:1)*(I.k||1); this.v+=(want-this.v)*Math.min(1,dt*(want>this.v?6:10)); if(want===0&&this.v<.08) this.v=0; this.boosting=false; this.steer=this.lean=this.pitch=0; this.energy=clamp(this.energy+.06*dt,0,1);
+    const x0=this.x,z0=this.z,w=this.w,ev=[],wet=w.surface(this.x,this.z)===S.WATER,want=I.m*(I.run?6.8:3.2)*(wet?.55:1)*(I.k||1); this.v+=(want-this.v)*Math.min(1,dt*(want>this.v?6:10)); if(want===0&&this.v<.08) this.v=0; this.boosting=false; this.steer=this.lean=this.pitch=0; this.energy=clamp(this.energy+.06*dt,0,1);
     const d=I.m>.04?Math.atan2(Math.sin(I.a-this.h),Math.cos(I.a-this.h)):0; this.turn=(this.turn||0)+(clamp(d*4,-1.5,1.5)-(this.turn||0))*Math.min(1,dt*8); this.h+=clamp(d,-dt*11,dt*11);
     const n=Math.max(1,Math.ceil(this.v*dt/.25)),g0=this.air?this.y:w.height(this.x,this.z); const p={x:this.x,z:this.z}; for(let i=0;i<n;i++){ p.x=clamp(p.x+Math.sin(this.h)*this.v*dt/n,14,w.W-14); p.z=clamp(p.z-Math.cos(this.h)*this.v*dt/n,14,w.H-14); const t=w.trunk(p.x,p.z); if(t&&t.d>.01){ const q=(t.r-t.d)*Math.min(1,dt*14)/t.d; p.x+=(p.x-t.x)*q; p.z+=(p.z-t.z)*q; }
       for(const m of w.movers??[]){ const dx=p.x-m.x,dz=p.z-m.z,f=dx*m.s-dz*m.c,r=dx*m.c+dz*m.s,oz=m.hl+.45-Math.abs(f),ox=m.hw+.4-Math.abs(r); if(oz<=0||ox<=0) continue; if(m.hit<=0) ev.push('toot'); m.hit=1.5; if(ox<=oz){ const q=Math.min(ox,dt*7)*(r>=0?1:-1); p.x+=m.c*q; p.z+=m.s*q; } else { const q=Math.min(oz,dt*7)*(f>=0?1:-1); p.x+=m.s*q; p.z-=m.c*q; } }

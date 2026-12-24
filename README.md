@@ -1,6 +1,6 @@
 # UBC Bike World
 
-A 3D bike game on a true-scale map of the UBC Vancouver campus. Pick a rider and a ride, then explore, deliver, race, hunt for trees, find a lost cat, solve a treasure hunt or chase raccoons. Stop and look around, or get off and walk or run. Cars, buses and the guide trail keep to the right side of the road, and acorns buy new characters, costumes, clothes and rides. It runs in the browser on an iPad, phone or computer.
+A 3D bike game on a true-scale map of the UBC Vancouver campus. Press Start in the village square, with its holiday market in winter and fountains in summer, then explore, deliver, race, hunt for trees, find a lost cat, solve a treasure hunt or chase raccoons. A short lesson runs on the first play and can be skipped. People, dogs, small street surprises, evening light and rain keep the campus lively. Stop and look around, or get off and walk or run. Cars, buses and the guide trail keep to the right side of the road, and acorns buy new characters, costumes, clothes and rides. It runs in the browser on an iPad, phone or computer.
 
 Play: https://healer02.github.io/ubc-bike-world/
 
@@ -12,6 +12,8 @@ Trailer: https://healer02.github.io/ubc-bike-world/trailer.mp4
 - Building shapes, roof colours, ground heights and some trees: City of Vancouver LiDAR open data. Contains information licensed under the Open Government Licence - Vancouver.
 - Game pictures on the main page: made with an AI image tool. They are not photos of real people or places.
 - Landmark photos: Wikimedia Commons photographers, listed below. The photos were resized for the game and keep their own licences.
+- Village square: drawn for the game after public photographs and overhead pictures of Norman MacKenzie Square (Perry + Associates; water feature by Vincent Helton). Simplified, not an official model.
+- Costumes: our own designs.
 - 3D library: three.js, MIT licence (see `vendor/LICENSE`).
 
 ## Landmark photos
